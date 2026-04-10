@@ -44,4 +44,13 @@
         android:layout_height="wrap_content"
         android:text="VOLVER AL MENÚ"/>
 
+    <Button
+        android:id="@+id/btnBorrarStats"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="BORRAR HISTORIAL"
+        android:textColor="#FF0000"
+        style="@style/Widget.AppCompat.Button.Borderless"
+        android:layout_marginBottom="16dp"/>
+
 </LinearLayout>

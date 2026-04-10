@@ -27,6 +27,31 @@ public class StatsActivity extends AppCompatActivity {
         tvMejorDificil.setText(formatearTop("DIFÍCIL", prefs.getString("TOP_Difícil", "Sin registros")));
 
         btnVolver.setOnClickListener(v -> finish());
+
+
+        Button btnBorrarStats = findViewById(R.id.btnBorrarStats);
+
+        btnBorrarStats.setOnClickListener(v -> {
+            new androidx.appcompat.app.AlertDialog.Builder(this)
+                    .setTitle("Borrar Estadísticas")
+                    .setMessage("¿Estás seguro de que querés borrar todos los récords? Esta acción no se puede deshacer.")
+                    .setPositiveButton("Sí, borrar", (dialog, which) -> {
+
+                        // 1. Limpiamos el archivo de guardado
+                        SharedPreferences.Editor editor = prefs.edit();
+                        editor.clear(); // Esto borra TODO lo que haya adentro
+                        editor.apply();
+
+                        // 2. Actualizamos los textos de la pantalla al instante
+                        tvMejorFacil.setText(formatearTop("FÁCIL", "Sin registros"));
+                        tvMejorMedio.setText(formatearTop("MEDIO", "Sin registros"));
+                        tvMejorDificil.setText(formatearTop("DIFÍCIL", "Sin registros"));
+
+                        android.widget.Toast.makeText(this, "Estadísticas borradas", android.widget.Toast.LENGTH_SHORT).show();
+                    })
+                    .setNegativeButton("Cancelar", null)
+                    .show();
+        });
     }
 
     private String formatearTop(String titulo, String datosCrudos) {

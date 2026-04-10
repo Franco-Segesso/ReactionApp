@@ -52,7 +52,7 @@ class MainActivity : AppCompatActivity() {
                     "Fácil" -> etTiempo.setText("20")
                     "Medio" -> etTiempo.setText("15")
                     "Difícil" -> etTiempo.setText("10")
-                    "Entrenamiento" -> etTiempo.setText("")
+                    "Entrenamiento" -> etTiempo.setText("20")
                 }
             }
 
