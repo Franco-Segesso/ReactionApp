@@ -1,56 +1,169 @@
 <?xml version="1.0" encoding="utf-8"?>
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
+    android:fillViewport="true"
+    android:background="#F4F5F7"> <LinearLayout
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
     android:orientation="vertical"
-    android:padding="32dp"
-    android:gravity="center">
+    android:padding="24dp"
+    android:gravity="center_horizontal">
 
     <TextView
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:text="Mejores Resultados"
-        android:textSize="32sp"
+        android:text="Top 3 Global"
+        android:textSize="28sp"
         android:textStyle="bold"
-        android:layout_marginBottom="40dp"/>
+        android:textColor="#2D3748"
+        android:layout_marginBottom="32dp"
+        android:layout_marginTop="16dp" />
 
-    <TextView
-        android:id="@+id/tvMejorFacil"
+    <com.google.android.material.card.MaterialCardView
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:text="Fácil: 0"
-        android:textSize="22sp"
-        android:layout_marginBottom="16dp"/>
+        app:cardCornerRadius="16dp"
+        app:cardElevation="4dp"
+        app:cardBackgroundColor="#FFFFFF"
+        android:layout_marginBottom="20dp">
 
-    <TextView
-        android:id="@+id/tvMejorMedio"
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:padding="20dp"
+            android:gravity="center">
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="NIVEL FÁCIL"
+                android:textSize="18sp"
+                android:textStyle="bold"
+                android:textColor="#4CAF50"
+                android:layout_marginBottom="12dp"/>
+
+            <TextView
+                android:id="@+id/tvMejorFacil"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="1. ---\n2. ---\n3. ---"
+                android:textSize="18sp"
+                android:textColor="#4A5568"
+                android:lineSpacingExtra="6dp"
+                android:gravity="center" />
+        </LinearLayout>
+    </com.google.android.material.card.MaterialCardView>
+
+    <com.google.android.material.card.MaterialCardView
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:text="Medio: 0"
-        android:textSize="22sp"
-        android:layout_marginBottom="16dp"/>
+        app:cardCornerRadius="16dp"
+        app:cardElevation="4dp"
+        app:cardBackgroundColor="#FFFFFF"
+        android:layout_marginBottom="20dp">
 
-    <TextView
-        android:id="@+id/tvMejorDificil"
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:padding="20dp"
+            android:gravity="center">
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="NIVEL MEDIO"
+                android:textSize="18sp"
+                android:textStyle="bold"
+                android:textColor="#E5A000"
+                android:layout_marginBottom="12dp"/>
+
+            <TextView
+                android:id="@+id/tvMejorMedio"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="1. ---\n2. ---\n3. ---"
+                android:textSize="18sp"
+                android:textColor="#4A5568"
+                android:lineSpacingExtra="6dp"
+                android:gravity="center" />
+        </LinearLayout>
+    </com.google.android.material.card.MaterialCardView>
+
+    <com.google.android.material.card.MaterialCardView
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:text="Difícil: 0"
-        android:textSize="22sp"
-        android:layout_marginBottom="40dp"/>
+        app:cardCornerRadius="16dp"
+        app:cardElevation="4dp"
+        app:cardBackgroundColor="#FFFFFF"
+        android:layout_marginBottom="32dp">
 
-    <Button
-        android:id="@+id/btnVolver"
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:padding="20dp"
+            android:gravity="center">
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="NIVEL DIFÍCIL"
+                android:textSize="18sp"
+                android:textStyle="bold"
+                android:textColor="#E53E3E"
+                android:layout_marginBottom="12dp"/>
+
+            <TextView
+                android:id="@+id/tvMejorDificil"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="1. ---\n2. ---\n3. ---"
+                android:textSize="18sp"
+                android:textColor="#4A5568"
+                android:lineSpacingExtra="6dp"
+                android:gravity="center" />
+        </LinearLayout>
+    </com.google.android.material.card.MaterialCardView>
+
+    <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:text="VOLVER AL MENÚ"/>
+        android:orientation="horizontal"
+        android:weightSum="2"
+        android:layout_marginTop="12dp"
+        android:paddingBottom="24dp">
 
-    <Button
-        android:id="@+id/btnBorrarStats"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:text="BORRAR HISTORIAL"
-        android:textColor="#FF0000"
-        style="@style/Widget.AppCompat.Button.Borderless"
-        android:layout_marginBottom="16dp"/>
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnVolver"
+            android:layout_width="0dp"
+            android:layout_height="60dp"
+            android:layout_weight="1"
+            android:layout_marginEnd="8dp"
+            android:text="VOLVER"
+            android:textSize="16sp"
+            android:textStyle="bold"
+            app:backgroundTint="#4CAF50"
+            app:cornerRadius="12dp" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnBorrarStats"
+            style="@style/Widget.MaterialComponents.Button.OutlinedButton"
+            android:layout_width="0dp"
+            android:layout_height="60dp"
+            android:layout_weight="1"
+            android:layout_marginStart="8dp"
+            android:text="BORRAR"
+            android:textSize="16sp"
+            android:textStyle="bold"
+            android:textColor="#E53E3E"
+            app:strokeColor="#FC8181"
+            app:strokeWidth="2dp"
+            app:cornerRadius="12dp" />
+    </LinearLayout>
 
 </LinearLayout>
+</ScrollView>
