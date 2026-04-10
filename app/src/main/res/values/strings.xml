@@ -1,0 +1,9 @@
+<resources>
+    <string name="app_name">ReactionApp</string>
+    <string-array name="niveles_dificultad">
+        <item>Entrenamiento</item>
+        <item>Fácil</item>
+        <item>Medio</item>
+        <item>Difícil</item>
+    </string-array>
+</resources>
