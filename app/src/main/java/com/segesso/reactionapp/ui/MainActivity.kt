@@ -13,7 +13,7 @@ import com.segesso.reactionapp.R
 
 class MainActivity : AppCompatActivity() {
 
-    // En Kotlin usamos lateinit para decirle "confiá en mí, voy a inicializar estas variables antes de usarlas"
+
     private lateinit var spinnerDificultad: Spinner
     private lateinit var etIteraciones: EditText
     private lateinit var etTiempo: EditText

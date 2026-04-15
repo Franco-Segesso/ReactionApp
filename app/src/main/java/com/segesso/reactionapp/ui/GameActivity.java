@@ -220,7 +220,7 @@ public class GameActivity extends AppCompatActivity {
         if (esEstimuloInverso) {
             if (accion.equals("TIEMPO_AGOTADO")) {
                 acerto = true;
-                Toast.makeText(this, "¡Bien esquivado!", Toast.LENGTH_SHORT).show();
+
             } else {
                 acerto = false;
             }
@@ -339,5 +339,19 @@ public class GameActivity extends AppCompatActivity {
         }
 
         prefs.edit().putString(key, nuevoTop.toString()).apply();
+    }
+
+    @Override
+    protected void onDestroy() {
+        super.onDestroy();
+        // Red de seguridad: Evitamos fugas de memoria (Memory Leaks)
+        // si la activity se destruye por el botón "Atrás" o el sistema.
+        if (timer != null) {
+            timer.cancel();
+        }
+        if (soundPool != null) {
+            soundPool.release();
+            soundPool = null;
+        }
     }
 }
