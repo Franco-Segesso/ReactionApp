@@ -84,8 +84,18 @@ class MainActivity : AppCompatActivity() {
         val iteraciones = if (iteracionesStr.isEmpty()) 20 else iteracionesStr.toInt()
         val tiempo = if (tiempoStr.isEmpty()) tiempoDefecto else tiempoStr.toInt()
 
+        if (iteraciones < 1) {
+            Toast.makeText(this, "Error: Debes jugar al menos 1 ronda por nivel", Toast.LENGTH_LONG).show()
+            return
+        }
+
         if (tiempo > 30) {
             Toast.makeText(this, "Error: El tiempo máximo no puede superar los 30 segundos", Toast.LENGTH_LONG).show()
+            return
+        }
+
+        if (tiempo < 1) {
+            Toast.makeText(this, "Error: El tiempo debe ser de al menos 1 segundo", Toast.LENGTH_LONG).show()
             return
         }
 

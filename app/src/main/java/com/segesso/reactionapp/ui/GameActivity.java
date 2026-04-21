@@ -5,19 +5,20 @@ import android.media.SoundPool;
 import android.graphics.Color;
 import android.os.Bundle;
 import android.os.CountDownTimer;
+import android.view.Gravity;
 import android.widget.Button;
 import android.widget.TextView;
-import android.widget.Toast;
 import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
 import com.segesso.reactionapp.R;
 import java.util.Random;
+import com.google.android.material.snackbar.Snackbar;
+import android.view.View;
+import android.widget.FrameLayout;
 
 public class GameActivity extends AppCompatActivity {
 
     private long tiempoRestanteMillis = 0;
-
-    // Variables para el sonido instantáneo
 
     private String nombreJugador;
     private boolean esConfiguracionDefault;
@@ -29,11 +30,17 @@ public class GameActivity extends AppCompatActivity {
     private Button btnReaccionar, btnIgnorar;
 
     private String modoDificultad;
-    private int maxIteraciones;
+    private String dificultadInicial; // Para guardar en el Top correcto
+    private int maxIteraciones; // Funciona como "rondas para pasar de subnivel"
     private int tiempoMaximoSegundos;
 
-    private int iteracionActual = 1;
+    // VARIABLES DEL MODO ARCADE (Infinito y con Vidas)
+    private int iteracionActual = 1; // Rondas totales jugadas
     private int puntos = 0;
+    private int vidas = 3;
+    private int subNivel = 1;
+    private int rondasEnSubNivel = 0;
+
     private CountDownTimer timer;
 
     private final String[] nombresColores = {"ROJO", "AZUL", "VERDE", "AMARILLO", "NARANJA", "MAGENTA", "CIAN", "GRIS"};
@@ -49,9 +56,10 @@ public class GameActivity extends AppCompatActivity {
     private boolean coincidenciaActual = false;
     private boolean esEstimuloInverso = false;
 
-    // Nueva variable para guardar qué color es la trampa en ESTA partida
     private String palabraTrampa = "";
     private Random random;
+
+    private Snackbar snackbarActual;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -66,9 +74,16 @@ public class GameActivity extends AppCompatActivity {
         tvEstimulo = findViewById(R.id.tvEstimulo);
         btnReaccionar = findViewById(R.id.btnReaccionar);
         btnIgnorar = findViewById(R.id.btnIgnorar);
-        nombreJugador = getIntent().getStringExtra("NOMBRE_JUGADOR");
-        esConfiguracionDefault = getIntent().getBooleanExtra("ES_DEFAULT", false);
 
+        // Limpieza del nombre para evitar bugs al guardar
+        nombreJugador = getIntent().getStringExtra("NOMBRE_JUGADOR");
+        if (nombreJugador == null || nombreJugador.trim().isEmpty()) {
+            nombreJugador = "Jugador";
+        } else {
+            nombreJugador = nombreJugador.replace(",", "").replace(";", "");
+        }
+
+        esConfiguracionDefault = getIntent().getBooleanExtra("ES_DEFAULT", true);
 
         Button btnVolverMenu = findViewById(R.id.btnVolverMenu);
         btnVolverMenu.setOnClickListener(v -> {
@@ -77,7 +92,7 @@ public class GameActivity extends AppCompatActivity {
                     .setMessage("Se perderá el progreso actual.")
                     .setPositiveButton("Sí, salir", (dialog, which) -> {
                         if (timer != null) timer.cancel();
-                        finish(); // Cierra el juego y vuelve al MainActivity
+                        finish();
                     })
                     .setNegativeButton("No", null)
                     .show();
@@ -85,61 +100,89 @@ public class GameActivity extends AppCompatActivity {
 
         modoDificultad = getIntent().getStringExtra("MODO_DIFICULTAD");
         if (modoDificultad == null) modoDificultad = "Fácil";
+        dificultadInicial = modoDificultad; // Memoria del nivel base
+
         maxIteraciones = getIntent().getIntExtra("CANTIDAD_ITERACIONES", 20);
         tiempoMaximoSegundos = getIntent().getIntExtra("TIEMPO_MAXIMO", 20);
 
         btnReaccionar.setOnClickListener(v -> procesarRespuesta("REACCIONAR"));
         btnIgnorar.setOnClickListener(v -> procesarRespuesta("IGNORAR"));
 
-        // Configuración del SoundPool para sonidos sin delay
         AudioAttributes audioAttributes = new AudioAttributes.Builder()
                 .setUsage(AudioAttributes.USAGE_GAME)
                 .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
                 .build();
 
         soundPool = new SoundPool.Builder()
-                .setMaxStreams(2) // Cuántos sonidos pueden sonar a la vez
+                .setMaxStreams(2)
                 .setAudioAttributes(audioAttributes)
                 .build();
 
-        // Cargamos los audios en memoria (1 es la prioridad)
         sonidoAciertoId = soundPool.load(this, R.raw.acierto, 1);
         sonidoErrorId = soundPool.load(this, R.raw.error, 1);
-        // En vez de iniciar directamente, preparamos el nivel y avisamos al jugador
+
         prepararInicio();
     }
 
-
-
-
     private void prepararInicio() {
-        if (modoDificultad.equals("Difícil")) {
+        // ASIGNACIÓN CORRECTA DE COLORES
+        if (modoDificultad.equals("Fácil")) {
+            limiteColoresDificultad = 4;
+        } else {
             limiteColoresDificultad = 8;
+        }
 
-            // Elegimos una palabra trampa al azar para toda esta partida
+        if (modoDificultad.equals("Difícil")) {
             palabraTrampa = nombresColores[random.nextInt(limiteColoresDificultad)];
 
-            // Mostramos el cartel ANTES de que empiece a correr el tiempo
             new AlertDialog.Builder(this)
                     .setTitle("¡Regla de Reacción Inversa!")
-                    .setMessage("En esta partida, la palabra maldita es: " + palabraTrampa + "\n\nSi ves esa palabra en pantalla, ¡NO TOQUES NINGÚN BOTÓN!")
-                    .setCancelable(false) // No lo dejamos cerrar tocando afuera
+                    .setMessage("Nivel: " + subNivel + "\n\nLa palabra maldita es: " + palabraTrampa + "\n\nSi ves esa palabra, ¡NO TOQUES NINGÚN BOTÓN y dejá que el tiempo se acabe!")
+                    .setCancelable(false)
                     .setPositiveButton("¡Entendido!", (dialog, which) -> {
-                        iniciarRonda(); // Recién cuando toca este botón, arranca el juego
+                        iniciarRonda();
                     })
                     .show();
-
         } else {
-            // Si es fácil o medio, no hay trampa, arrancamos normal
-            limiteColoresDificultad = modoDificultad.equals("Medio") ? 8 : 4;
             iniciarRonda();
         }
     }
 
+    private void mostrarMensajeRapido(String mensaje) {
+        if (snackbarActual != null) {
+            snackbarActual.dismiss(); // Corta el mensaje viejo al instante
+        }
+
+        // Agarramos la vista principal de la pantalla
+        View rootView = findViewById(android.R.id.content);
+        snackbarActual = Snackbar.make(rootView, mensaje, Snackbar.LENGTH_SHORT);
+
+        // Magia negra para empujarlo arriba a la fuerza
+        View view = snackbarActual.getView();
+        android.view.ViewGroup.LayoutParams rawParams = view.getLayoutParams();
+
+        if (rawParams instanceof FrameLayout.LayoutParams) {
+            FrameLayout.LayoutParams params = (FrameLayout.LayoutParams) rawParams;
+            params.gravity = Gravity.TOP;
+            params.topMargin = 150; // Margen para que no tape la hora y batería
+            view.setLayoutParams(params);
+        }
+
+        snackbarActual.show();
+    }
+
     private void iniciarRonda() {
-        if (iteracionActual > maxIteraciones) {
-            finalizarJuego();
-            return;
+        // SISTEMA DE SUBNIVELES INFINITOS
+        if (rondasEnSubNivel >= maxIteraciones && !modoDificultad.equals("Entrenamiento")) {
+            subNivel++;
+            rondasEnSubNivel = 0;
+            mostrarMensajeRapido("¡Subiste al nivel " + dificultadInicial + " " + subNivel + "!");
+
+            // Si es difícil, pausamos y generamos una nueva trampa
+            if (modoDificultad.equals("Difícil")) {
+                prepararInicio();
+                return;
+            }
         }
 
         actualizarTextosInformativos();
@@ -151,27 +194,21 @@ public class GameActivity extends AppCompatActivity {
         int indiceTexto = random.nextInt(limiteColoresDificultad);
         int indiceColor = random.nextInt(limiteColoresDificultad);
 
-        // 1. DIFICULTAD DINÁMICA: Calculamos en qué porcentaje del nivel estamos (ej: 0.5 es la mitad)
-        float progreso = (float) iteracionActual / maxIteraciones;
-
+        // Probabilidad dinámica basada en el progreso del subnivel actual
+        float progreso = (float) rondasEnSubNivel / maxIteraciones;
         int probabilidadCoincidencia;
+
         if (progreso < 0.33f) {
-            // Fase 1 (Principio): 70% de probabilidades de que el color y la palabra coincidan. Es relajado.
             probabilidadCoincidencia = 70;
         } else if (progreso < 0.66f) {
-            // Fase 2 (Medio): 40% de probabilidades. Empieza a confundir.
             probabilidadCoincidencia = 40;
         } else {
-            // Fase 3 (Final): Solo 15% de probabilidades. Casi siempre son distintos. Máximo esfuerzo mental.
             probabilidadCoincidencia = 15;
         }
 
-        // 2. Aplicamos la probabilidad dinámica
         if (random.nextInt(100) < probabilidadCoincidencia) {
-            // Forzamos a que coincidan
             indiceColor = indiceTexto;
         } else {
-            // Forzamos a que NO coincidan
             while (indiceColor == indiceTexto) {
                 indiceColor = random.nextInt(limiteColoresDificultad);
             }
@@ -179,7 +216,7 @@ public class GameActivity extends AppCompatActivity {
 
         coincidenciaActual = (indiceTexto == indiceColor);
 
-        // 3. Evaluamos la trampa de la Reacción Inversa
+        // LÓGICA DE TRAMPA INVISIBLE
         if (modoDificultad.equals("Difícil") && nombresColores[indiceTexto].equals(palabraTrampa)) {
             esEstimuloInverso = true;
         } else {
@@ -193,14 +230,21 @@ public class GameActivity extends AppCompatActivity {
     private void iniciarTemporizador() {
         if (timer != null) timer.cancel();
 
-        // Si es trampa, le damos solo 2 segundos para que se equivoque por reflejo
-        long tiempoRonda = esEstimuloInverso ? 2000L : (tiempoMaximoSegundos * 1000L);
+        // EL TIEMPO DISMINUYE 10% POR CADA SUBNIVEL
+        double factorReduccion = Math.pow(0.9, subNivel - 1);
+        long tiempoBaseMillis = (long) (tiempoMaximoSegundos * 1000L * factorReduccion);
 
-        timer = new CountDownTimer(tiempoRonda, 1000) {
+        // Tiempo mínimo jugable: 1 segundo
+        long tiempoFinal = Math.max(1000L, tiempoBaseMillis);
+
+        // Si sale la trampa, el tiempo es muy corto (2 seg maximo)
+        long tiempoRonda = esEstimuloInverso ? Math.min(2000L, tiempoFinal) : tiempoFinal;
+
+        timer = new CountDownTimer(tiempoRonda, 100) {
             @Override
             public void onTick(long millisUntilFinished) {
                 tiempoRestanteMillis = millisUntilFinished;
-                tvTiempo.setText("Tiempo: " + (millisUntilFinished / 1000) + "s");
+                tvTiempo.setText("Tiempo: " + String.format("%.1f", (float)millisUntilFinished / 1000) + "s");
             }
 
             @Override
@@ -216,17 +260,18 @@ public class GameActivity extends AppCompatActivity {
 
         boolean acerto = false;
 
-        // 1. Verificamos si acertó o no
+        // VALIDACIÓN DE LA TRAMPA Y PALABRAS NORMALES
         if (esEstimuloInverso) {
+            // En la trampa, NO TOCAR NADA (Tiempo Agotado) es ganar
             if (accion.equals("TIEMPO_AGOTADO")) {
                 acerto = true;
-
             } else {
-                acerto = false;
+                acerto = false; // Tocar un botón es error
             }
         } else {
+            // En palabras normales
             if (accion.equals("TIEMPO_AGOTADO")) {
-                acerto = false;
+                acerto = false; // Se quedó dormido, es error
             } else if (accion.equals("REACCIONAR") && coincidenciaActual) {
                 acerto = true;
             } else if (accion.equals("IGNORAR") && !coincidenciaActual) {
@@ -234,43 +279,51 @@ public class GameActivity extends AppCompatActivity {
             }
         }
 
-        // 2. Sistema de puntos + BONO DE TIEMPO + Sonidos
-        if (!modoDificultad.equals("Entrenamiento")) {
-            if (acerto) {
-                // Solo damos bono si acertó tocando un botón (no si fue por tiempo agotado en la trampa)
-                int bono = 0;
-                if (!accion.equals("TIEMPO_AGOTADO")) {
-                    int segundosRestantes = (int) (tiempoRestanteMillis / 1000);
-                    bono = segundosRestantes * 2; // Gana 2 puntos extra por cada segundo que sobró
+        // GESTIÓN DE VIDAS Y PUNTOS
+        if (acerto) {
+            int bono = 0;
+            // Solo hay bono si tocó un botón rápido. Si ganó esperando la trampa, gana 10 pts sin bono.
+            if (!accion.equals("TIEMPO_AGOTADO")) {
+                bono = (int) (tiempoRestanteMillis / 500);
+            }
+            puntos += (10 + bono);
+            reproducirSonido(true);
+
+        } else {
+            reproducirSonido(false);
+
+            if (!modoDificultad.equals("Entrenamiento")) {
+                vidas--; // PIERDE UNA VIDA
+                mostrarMensajeRapido("¡Error! Vidas restantes: " + vidas);
+
+                if (vidas <= 0) {
+                    finalizarJuego();
+                    return;
                 }
-
-                puntos += (10 + bono);
-                reproducirSonido(true); // ¡Ding!
-
             } else {
                 puntos -= 5;
-                reproducirSonido(false); // ¡Buzzer!
+                if (puntos < 0) puntos = 0;
             }
-        } else {
-            // En modo entrenamiento no hay puntos, solo feedback sonoro
-            reproducirSonido(acerto);
         }
 
-        // 3. Pasamos a la siguiente ronda
+        rondasEnSubNivel++;
         iteracionActual++;
         iniciarRonda();
     }
 
     private void reproducirSonido(boolean esAcierto) {
         int soundId = esAcierto ? sonidoAciertoId : sonidoErrorId;
-
-        // play(ID del sonido, volumenIzq, volumenDer, prioridad, repeticiones, velocidad)
         if (soundPool != null) {
             soundPool.play(soundId, 1.0f, 1.0f, 0, 0, 1.0f);
         }
     }
+
     private void actualizarTextosInformativos() {
-        tvIteracion.setText("Ronda: " + iteracionActual + "/" + maxIteraciones);
+        if (modoDificultad.equals("Entrenamiento")) {
+            tvIteracion.setText("Entrenamiento | Vidas: ∞");
+        } else {
+            tvIteracion.setText("Nivel: " + dificultadInicial + " " + subNivel + " | Vidas: " + vidas);
+        }
         tvPuntos.setText("Puntos: " + puntos);
     }
 
@@ -281,33 +334,52 @@ public class GameActivity extends AppCompatActivity {
             soundPool = null;
         }
 
-        // Solo evaluamos si no es entrenamiento Y si respetó las reglas por defecto
         if (!modoDificultad.equals("Entrenamiento")) {
-            if (esConfiguracionDefault) {
-                guardarEnTop(nombreJugador, puntos, modoDificultad);
-                Toast.makeText(this, "Juego Terminado. ¡Puntaje de " + puntos + " guardado!", Toast.LENGTH_LONG).show();
-            } else {
-                Toast.makeText(this, "Juego Terminado: " + puntos + " pts.\n(No aplica al Top por reglas personalizadas)", Toast.LENGTH_LONG).show();
-            }
-            //Abrimos las estadisticas solo si es competitivo
-            android.content.Intent intent = new android.content.Intent(GameActivity.this, StatsActivity.class);
-            startActivity(intent);
-        } else {
-            Toast.makeText(this, "Entrenamiento finalizado.", Toast.LENGTH_SHORT).show();
-        }
+            String mensajeFinal;
 
-        finish();
+            if (esConfiguracionDefault) {
+                // Guardamos y preparamos el mensaje de éxito
+                guardarEnTop(nombreJugador, puntos, dificultadInicial);
+                mensajeFinal = "Sobreviviste hasta el Nivel " + subNivel + ".\n\n¡Tu puntaje de " + puntos + " pts lo veras en el Estadísticas si entra en el TOP 3 " + dificultadInicial + "!";
+            } else {
+                // Mensaje para los que jugaron con reglas personalizadas
+                mensajeFinal = "Puntaje final: " + puntos + " pts.\n\n(No aplica al Top porque personalizaste las reglas de tiempo o iteraciones).";
+            }
+
+            // Mostramos el Pop-up de Game Over
+            new AlertDialog.Builder(this)
+                    .setTitle("¡Juego Terminado!")
+                    .setMessage(mensajeFinal)
+                    .setCancelable(false) // Obliga al jugador a tocar el botón
+                    .setPositiveButton("Ver Estadísticas", (dialog, which) -> {
+                        android.content.Intent intent = new android.content.Intent(GameActivity.this, StatsActivity.class);
+                        startActivity(intent);
+                        finish(); // Recién acá cerramos la pantalla del juego
+                    })
+                    .show();
+
+        } else {
+            // Pop-up para el modo Entrenamiento
+            new AlertDialog.Builder(this)
+                    .setTitle("Entrenamiento Finalizado")
+                    .setMessage("Puntaje acumulado: " + puntos + " pts.")
+                    .setCancelable(false)
+                    .setPositiveButton("Volver al Menú", (dialog, which) -> {
+                        finish();
+                    })
+                    .show();
+        }
     }
+
     private void guardarEnTop(String nombre, int nuevosPuntos, String dificultad) {
         android.content.SharedPreferences prefs = getSharedPreferences("StroopStats", MODE_PRIVATE);
-        String key = "TOP_" + dificultad;
 
+        // Coincide exacto con la búsqueda de StatsActivity (ej: "TOP_Fácil")
+        String key = "TOP_" + dificultad;
         String topActual = prefs.getString(key, "");
 
-        // Usamos un HashMap para evitar nombres duplicados
         java.util.Map<String, Integer> mapaPuntajes = new java.util.HashMap<>();
 
-        // 1. Cargamos los datos viejos al mapa
         if (!topActual.isEmpty()) {
             String[] registros = topActual.split(";");
             for (String reg : registros) {
@@ -318,19 +390,13 @@ public class GameActivity extends AppCompatActivity {
             }
         }
 
-        // 2. Evaluamos al jugador actual
-        // Si no existe, o si existe pero su nuevo puntaje es mayor, lo actualizamos
         if (!mapaPuntajes.containsKey(nombre) || nuevosPuntos > mapaPuntajes.get(nombre)) {
             mapaPuntajes.put(nombre, nuevosPuntos);
         }
 
-        // 3. Pasamos el mapa a una lista para poder ordenarlo
         java.util.List<java.util.Map.Entry<String, Integer>> listaOrdenada = new java.util.ArrayList<>(mapaPuntajes.entrySet());
-
-        // Ordenamos de mayor a menor puntaje
         listaOrdenada.sort((a, b) -> Integer.compare(b.getValue(), a.getValue()));
 
-        // 4. Guardamos solo el Top 3 en formato String
         StringBuilder nuevoTop = new StringBuilder();
         int limite = Math.min(listaOrdenada.size(), 3);
         for (int i = 0; i < limite; i++) {
@@ -344,14 +410,16 @@ public class GameActivity extends AppCompatActivity {
     @Override
     protected void onDestroy() {
         super.onDestroy();
-        // Red de seguridad: Evitamos fugas de memoria (Memory Leaks)
-        // si la activity se destruye por el botón "Atrás" o el sistema.
         if (timer != null) {
             timer.cancel();
         }
         if (soundPool != null) {
             soundPool.release();
             soundPool = null;
+        }
+
+        if (snackbarActual != null) {
+            snackbarActual.dismiss();
         }
     }
 }
